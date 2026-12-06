@@ -60,11 +60,20 @@ h2{font:900 20px/1.2 "Noto Sans TC",sans-serif;margin:22px 0 8px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tools button,.tools label{font:700 14px "Noto Sans TC",sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .tools input{width:20px;height:20px}
-details{margin-top:18px}
+.open{width:100%;min-height:48px;margin:0 0 12px;font:900 17px "Noto Sans TC",sans-serif;border-radius:14px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:12px}
+.sheet[hidden]{display:none}
+.sheetIn{background:var(--bg);color:var(--ink);border-radius:18px;max-width:760px;width:100%;padding:12px 14px 18px}
+.sheetHead{position:sticky;top:-12px;background:var(--bg);display:flex;align-items:center;gap:8px;font:900 20px "Noto Sans TC",sans-serif;padding:8px 0;z-index:1}
+.sheetHead button{margin-left:auto;min-height:44px;padding:0 16px;font:700 16px "Noto Sans TC",sans-serif;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.sheetIn h2{margin-top:10px}
 summary{font:900 18px "Noto Sans TC",sans-serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .scroll{overflow-x:auto}
-table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif;margin:6px 0 14px;min-width:420px}
-.ch th,.ch td{border:1px solid var(--bg);padding:5px 4px;text-align:center;min-width:34px}
+table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif;margin:6px 0 14px;width:100%;table-layout:fixed}
+.ch th,.ch td{border:1px solid var(--bg);padding:6px 0;text-align:center;white-space:nowrap}
+.ch th:first-child{width:2.6em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:4px 0 6px}
+.legend i{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:4px}
 .ch th{background:var(--panel);color:var(--ink)}
 .ch td{color:#111}
 .ch .H{background:var(--hit)}.ch .S{background:var(--stand);color:#fff}.ch .P{background:var(--split);color:#fff}
@@ -83,6 +92,7 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <button data-m="pair" aria-pressed="false">對子</button>
 <button data-m="miss" aria-pressed="false">專練錯題</button>
 </div>
+<button class="open" id="openChart">打開策略表</button>
 <section class="table" aria-live="polite">
 <div class="lab">莊家明牌</div>
 <div class="hand" id="dealer"></div>
@@ -109,11 +119,14 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <label><input type="checkbox" id="auto" checked>答對自動下一手</label>
 <button id="reset">清除紀錄</button>
 </div>
-<details id="chartBox">
-<summary>查看完整策略表（<span id="chartTitle">越南版</span>）</summary>
+<div class="sheet" id="chartBox" hidden role="dialog" aria-modal="true" aria-labelledby="chartTitle">
+<div class="sheetIn">
+<div class="sheetHead"><b id="chartTitle">越南版</b> 策略表<button id="closeChart" aria-label="關閉">關閉</button></div>
+<div class="legend"><span><i style="background:var(--hit)"></i>要牌</span><span><i style="background:var(--stand)"></i>停牌</span><span><i style="background:var(--split)"></i>分牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--hit) 50%)"></i>倍：能加倍就加倍，不能就要牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--stand) 50%)"></i>倍：能加倍就加倍，不能就停牌</span></div>
 <div id="charts"></div>
 <p class="note">越南版規則：不能投降，原本表上「投降」的格子一律改成要牌（硬 14、15、16 對 10，硬 16 對 9，一對 7、一對 8 對 10）。倍／要：前兩張能加倍就加倍，不能就要牌；倍／停：能加倍就加倍，不能就停牌。練習時都是前兩張牌，所以答「倍」。只有 20 點硬牌會用三張牌發。</p>
-</details>
+</div>
+</div>
 </div>
 <script>
 {
@@ -129,6 +142,7 @@ const VER={vn:{name:'越南版',H:HARD2,S:SOFT2,P:PAIR2,min:5}};
 let ver='vn';
 const NAME={H:'要牌',S:'停牌',D:'加倍',P:'分牌',R:'投降'};
 const CELL={H:'要',S:'停',P:'分',Dh:'倍/要',Ds:'倍/停',Rh:'投/要'};
+const SHORT={H:'要',S:'停',P:'分',Dh:'倍',Ds:'倍',Rh:'要'};
 const SUITS=['♠','♥','♦','♣'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -166,7 +180,7 @@ function answer(a){if(answered||!hand)return;answered=true;const{code,a:right}=l
 function stats(){$('sN').textContent=st.n;$('sA').textContent=st.n?Math.round(st.ok/st.n*100)+'%':'–';$('sC').textContent=st.cur;$('sB').textContent=st.best;
  const ids=Object.entries(st.miss).filter(([i])=>i.startsWith(ver+'|')).sort((a,b)=>b[1]-a[1]).slice(0,6);
  $('miss').innerHTML=ids.length?ids.map(([id,c])=>{const[,t,k,u]=id.split('|');const h={type:t,key:t==='pair'?k:+k,up:u,cards:[1,2]};return `<li><span>${label(h)} 對 莊家 ${u} → ${CELL[lookup(h).code]}</span><em>錯 ${c} 次</em></li>`}).join(''):'<li><span>還沒有錯題，繼續保持</span></li>'}
-function table(title,rows,keys,kind,hl){return `<h2>${title}</h2><div class="scroll"><table class="ch"><thead><tr><th>玩家＼莊家</th>${UP.map(u=>`<th>${u}</th>`).join('')}</tr></thead><tbody>${keys.map(k=>`<tr><th>${kind==='soft'?'A'+k:kind==='pair'?(k==='T'?'TT':k+k):k}</th>${rows[k].map((c,i)=>`<td class="${c}${hl&&hl.type===kind&&String(hl.key)===String(k)&&UP[i]===hl.up?' hl':''}">${CELL[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function table(title,rows,keys,kind,hl){return `<h2>${title}</h2><div class="scroll"><table class="ch"><thead><tr><th>你＼莊</th>${UP.map(u=>`<th>${u}</th>`).join('')}</tr></thead><tbody>${keys.map(k=>`<tr><th>${kind==='soft'?'A'+k:kind==='pair'?(k==='T'?'TT':k+k):k}</th>${rows[k].map((c,i)=>`<td class="${c}${hl&&hl.type===kind&&String(hl.key)===String(k)&&UP[i]===hl.up?' hl':''}">${SHORT[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 function drawCharts(show){const V=VER[ver],hl=show?hand:null;$('chartTitle').textContent=V.name;$('charts').innerHTML=table('硬點',V.H,Object.keys(V.H),'hard',hl)+table('軟點',V.S,Object.keys(V.S),'soft',hl)+table('分牌',V.P,['2','3','4','5','6','7','8','9','T','A'],'pair',hl)}
 
 function save(){}
@@ -175,8 +189,12 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({mode,hand,answered,ver}));
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;for(const x of $('modes').children)x.setAttribute('aria-pressed',x===b);deal()});
 document.querySelector('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b.dataset.a)});
 $('next').addEventListener('click',deal);
+$('openChart').addEventListener('click',()=>{drawCharts(answered);$('chartBox').hidden=false;document.body.style.overflow='hidden';$('closeChart').focus()});
+const closeSheet=()=>{$('chartBox').hidden=true;document.body.style.overflow=''};
+$('closeChart').addEventListener('click',closeSheet);
+$('chartBox').addEventListener('click',e=>{if(e.target.id==='chartBox')closeSheet()});
 $('reset').addEventListener('click',()=>{st={n:0,ok:0,cur:0,best:0,miss:{}};store.set('bj-stats',st);stats()});
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toUpperCase();if('HSDP'.includes(k)&&k.length===1)answer(k);else if(e.key===' '||e.key==='Enter'){e.preventDefault();deal()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('chartBox').hidden){closeSheet();return}if(!$('chartBox').hidden)return;if(e.target.tagName==='INPUT')return;const k=e.key.toUpperCase();if('HSDP'.includes(k)&&k.length===1)answer(k);else if(e.key===' '||e.key==='Enter'){e.preventDefault();deal()}});
 function start(d){if(d&&d.hand){mode=d.mode||'all';hand=d.hand;for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===mode);render()}else deal();stats()}
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
 }
