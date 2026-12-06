@@ -38,6 +38,9 @@ h1{font:900 clamp(26px,6vw,36px)/1.05 "Noto Sans TC",sans-serif;letter-spacing:-
 .verdict .q{font:700 17px "Noto Sans TC",sans-serif;opacity:.9}
 .verdict .ok,.verdict .no{font:900 22px/1.2 "Noto Sans TC",sans-serif}
 .verdict .ok{color:#9ff0b9}.verdict .no{color:#ffb4ad}
+.verdict .rs{background:rgba(0,0,0,.22);border-radius:10px;padding:8px 10px;margin-top:8px;text-align:left}
+.cellWhy{position:sticky;bottom:0;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;margin-top:8px}
+.ch td{cursor:pointer}
 .verdict small{display:block;font:500 15px/1.4 "Noto Sans TC",sans-serif;opacity:.95;margin-top:4px}
 .acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
 .acts button{font:900 24px/1 "Noto Sans TC",sans-serif;min-height:68px;border:0;border-radius:16px;color:#111;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.28);display:grid;place-items:center;gap:2px}
@@ -123,7 +126,9 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <div class="sheetIn">
 <div class="sheetHead"><b id="chartTitle">越南版</b> 策略表<button id="closeChart" aria-label="關閉">關閉</button></div>
 <div class="legend"><span><i style="background:var(--hit)"></i>要牌</span><span><i style="background:var(--stand)"></i>停牌</span><span><i style="background:var(--split)"></i>分牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--hit) 50%)"></i>倍：能加倍就加倍，不能就要牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--stand) 50%)"></i>倍：能加倍就加倍，不能就停牌</span></div>
+<p class="note">點任一格看原因。</p>
 <div id="charts"></div>
+<div class="cellWhy" id="cellWhy" hidden></div>
 <p class="note">越南版規則：不能投降，原本表上「投降」的格子一律改成要牌（硬 14、15、16 對 10，硬 16 對 9，一對 7、一對 8 對 10）。倍／要：前兩張能加倍就加倍，不能就要牌；倍／停：能加倍就加倍，不能就停牌。練習時都是前兩張牌，所以答「倍」。只有 20 點硬牌會用三張牌發。</p>
 </div>
 </div>
@@ -155,6 +160,32 @@ const val=r=>r==='A'?11:(['J','Q','K','10'].includes(r)?10:+r);
 function cardHTML(r){const s=pick(SUITS);const red=s==='♥'||s==='♦';return `<div class="c${red?' r':''}"><b>${r}<i>${s}</i></b><span>${s}</span></div>`}
 function makeHard(t){const combos=[];for(let a=2;a<=10;a++)for(let b=a+1;b<=10;b++)if(a+b===t)combos.push([a,b]);if(combos.length){const c=pick(combos);return c.map(x=>face(String(x)))}
  const c3=[];for(let a=2;a<=9;a++)for(let b=a;b<=10;b++){const z=t-a-b;if(z>=2&&z<=10)c3.push([a,b,z])}return pick(c3).map(x=>face(String(x)))}
+const BUST={'2':35,'3':37,'4':40,'5':43,'6':42,'7':26,'8':24,'9':23,'10':21,'A':'12～17'};
+const NHC='莊家明牌是 10 或 A 時，可能藏著 Black Jack；這張表是莊家不先看底牌的玩法，加倍或分牌多押的錢會一起輸掉';
+function reason(h,code){const u=h.up,weak=['2','3','4','5','6'].includes(u),big=['10','A'].includes(u),k=+h.key;
+ const b=`莊家明牌 ${u} 爆牌機率約 ${BUST[u]}%`;const act=code==='Dh'||code==='Ds'?'D':code==='Rh'?'H':code;
+ if(h.type==='pair'){const p=h.key;
+  if(p==='A')return act==='P'?'一對 A 合起來只有 2 或 12 點，分開後每隻 A 都有機會拿到 10 點牌直接變 21，是最划算的分牌。':`${NHC}。所以不分，當成軟 12 要牌，不會爆。`;
+  if(p==='T')return '一對 10 已經是 20 點，只輸 21，拆開來反而把好牌浪費掉，一律停牌。';
+  if(p==='5')return act==='D'?'一對 5 不要分（兩手 5 都很弱），當成 10 點看：拿到 10 點牌就是 20，莊家不夠強時加倍多賺。':'一對 5 當 10 點看；莊家明牌 10 或 A 太強，只要牌不加倍。';
+  if(p==='8')return act==='P'?'一對 8 合起來是 16，最爛的點數；分開變兩手 8 點起手，比守著 16 好很多。':`${big?NHC:'莊家牌強，分牌加碼兩手都容易輸'}。所以不分，當 16 點要牌。`;
+  if(p==='9'){if(act==='P')return `兩手 9 點起手各自有機會到 19；${weak?b+'，分開多押划算':'莊家 8、9 時 18 點不夠贏，分開比較好'}。`;return u==='7'?'莊家明牌 7 最常做到 17，你的 18 已經贏他，停牌就好。':`莊家明牌 ${u} 很強${big?'，還可能藏著 Black Jack':''}，分牌多押風險大；18 點停牌。`}
+  if(p==='4')return act==='P'?`${b}，莊家最弱的時候才把 8 點拆成兩手多押。`:'8 點再拿一張不會爆，直接要牌比拆成兩手 4 好。';
+  if(act==='P')return `一對 ${p} 合起來是 ${2*k} 點，不好打；${b}，拆成兩手各自起手，比較有機會贏。`;
+  return `莊家明牌 ${u} 很強，拆牌多押划不來；當成 ${2*k} 點要牌。`}
+ if(h.type==='soft'){const t=11+k;
+  if(k>=8)return `軟 ${t} 已經很強，停牌。`;
+  if(act==='D')return `有 A 可以當 1 點，再拿一張絕對不會爆；${b}，趁莊家弱加倍多賺。`;
+  if(k===7&&act==='S')return u==='2'?'軟 18 對莊家 2：18 點已經夠好，加倍不划算，停牌。':`莊家明牌 ${u} 常做到 17、18，你的 18 不輸，停牌。`;
+  if(k===7)return `莊家明牌 ${u} 很可能做到 19、20，18 不夠；有 A 可以當 1 點，要牌不會爆。`;
+  return `軟 ${t} 點數太小，有 A 可以當 1 點，再拿一張不會爆，放心要牌。`}
+ if(k<=8)return `${k} 點再拿一張最多 ${k+11} 點，不可能爆牌，一定要牌。`;
+ if(k>=17)return `${k} 點再要牌很容易爆，停牌。`;
+ if(k===9)return act==='D'?`9 點拿到 10 點牌（每 13 張有 4 張）就是 19；${b}，加倍多賺。`:u==='2'?'莊家 2 沒有那麼弱，9 點加倍不划算，只要牌。':'莊家牌強，9 點加倍不划算，只要牌。';
+ if(k===10||k===11)return act==='D'?`${k} 點拿到 10 點牌就是 ${k+10}，這時候最該加倍。`:`${NHC}。所以不加倍，只要牌。`;
+ if(act==='S')return `${b}，比 7 以上的明牌高很多；你 ${k} 點再要牌容易爆，停著讓莊家自己爆。`;
+ if(k===12&&weak)return `${b}，沒有那麼高；12 點只有拿到 10 點牌才會爆，要牌划算。`;
+ return `莊家明牌 ${u} 很可能做到 17 以上（爆牌機率只有約 ${BUST[u]}%），停在 ${k} 點幾乎輸，只能要牌拚一下。`}
 function lookup(h){const V=VER[ver],i=UP.indexOf(h.up);let code;if(h.type==='hard')code=V.H[h.key][i];else if(h.type==='soft')code=V.S[h.key][i];else code=V.P[h.key][i];
  let a=code;if(code==='Rh')a=h.cards.length===2?'R':'H';if(code==='Dh')a=h.cards.length===2?'D':'H';if(code==='Ds')a=h.cards.length===2?'D':'S';return{code,a}}
 function label(h){if(h.type==='hard')return `硬 ${h.key}`;if(h.type==='soft')return `軟 A${h.key}`;return `對子 ${h.key==='T'?'10':h.key}${h.key==='T'?'-10':'-'+h.key}`}
@@ -174,13 +205,13 @@ function deal(){hand=randomHand();render();save()}
 function answer(a){if(answered||!hand)return;answered=true;const{code,a:right}=lookup(hand);const id=idOf(hand);st.n++;
  const why=`${label(hand)} 對 莊家 ${hand.up}：表上是「${CELL[code]}」`+(code==='Dh'||code==='Ds'?(hand.cards.length===2?'，前兩張可加倍':'，三張牌不能加倍'):code==='Rh'?'，前兩張可投降':'');
  if(a===right){st.ok++;st.cur++;st.best=Math.max(st.best,st.cur);if(st.miss[id]){st.miss[id]--;if(st.miss[id]<=0)delete st.miss[id]}
-  $('verdict').innerHTML=`<div><div class="ok">✓ 正確，${NAME[right]}</div><small>${why}</small></div>`;if($('auto').checked)setTimeout(()=>{if(answered)deal()},900)}
- else{st.cur=0;st.miss[id]=(st.miss[id]||0)+1;$('verdict').innerHTML=`<div><div class="no">✗ 應該${NAME[right]}</div><small>${why}；你選了${NAME[a]}</small></div>`}
+  $('verdict').innerHTML=`<div><div class="ok">✓ 正確，${NAME[right]}</div><small>${why}</small><small class="rs">為什麼：${reason(hand,code)}</small></div>`;if($('auto').checked)setTimeout(()=>{if(answered)deal()},2600)}
+ else{st.cur=0;st.miss[id]=(st.miss[id]||0)+1;$('verdict').innerHTML=`<div><div class="no">✗ 應該${NAME[right]}</div><small>${why}；你選了${NAME[a]}</small><small class="rs">為什麼：${reason(hand,code)}</small></div>`}
  for(const b of document.querySelectorAll('.acts button'))b.disabled=true;store.set('bj-stats',st);stats();drawCharts(true);save()}
 function stats(){$('sN').textContent=st.n;$('sA').textContent=st.n?Math.round(st.ok/st.n*100)+'%':'–';$('sC').textContent=st.cur;$('sB').textContent=st.best;
  const ids=Object.entries(st.miss).filter(([i])=>i.startsWith(ver+'|')).sort((a,b)=>b[1]-a[1]).slice(0,6);
  $('miss').innerHTML=ids.length?ids.map(([id,c])=>{const[,t,k,u]=id.split('|');const h={type:t,key:t==='pair'?k:+k,up:u,cards:[1,2]};return `<li><span>${label(h)} 對 莊家 ${u} → ${CELL[lookup(h).code]}</span><em>錯 ${c} 次</em></li>`}).join(''):'<li><span>還沒有錯題，繼續保持</span></li>'}
-function table(title,rows,keys,kind,hl){return `<h2>${title}</h2><div class="scroll"><table class="ch"><thead><tr><th>你＼莊</th>${UP.map(u=>`<th>${u}</th>`).join('')}</tr></thead><tbody>${keys.map(k=>`<tr><th>${kind==='soft'?'A'+k:kind==='pair'?(k==='T'?'TT':k+k):k}</th>${rows[k].map((c,i)=>`<td class="${c}${hl&&hl.type===kind&&String(hl.key)===String(k)&&UP[i]===hl.up?' hl':''}">${SHORT[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function table(title,rows,keys,kind,hl){return `<h2>${title}</h2><div class="scroll"><table class="ch"><thead><tr><th>你＼莊</th>${UP.map(u=>`<th>${u}</th>`).join('')}</tr></thead><tbody>${keys.map(k=>`<tr><th>${kind==='soft'?'A'+k:kind==='pair'?(k==='T'?'TT':k+k):k}</th>${rows[k].map((c,i)=>`<td data-t="${kind}" data-k="${k}" data-u="${UP[i]}" class="${c}${hl&&hl.type===kind&&String(hl.key)===String(k)&&UP[i]===hl.up?' hl':''}">${SHORT[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 function drawCharts(show){const V=VER[ver],hl=show?hand:null;$('chartTitle').textContent=V.name;$('charts').innerHTML=table('硬點',V.H,Object.keys(V.H),'hard',hl)+table('軟點',V.S,Object.keys(V.S),'soft',hl)+table('分牌',V.P,['2','3','4','5','6','7','8','9','T','A'],'pair',hl)}
 
 function save(){}
@@ -192,6 +223,7 @@ $('next').addEventListener('click',deal);
 $('openChart').addEventListener('click',()=>{drawCharts(answered);$('chartBox').hidden=false;document.body.style.overflow='hidden';$('closeChart').focus()});
 const closeSheet=()=>{$('chartBox').hidden=true;document.body.style.overflow=''};
 $('closeChart').addEventListener('click',closeSheet);
+$('charts').addEventListener('click',e=>{const td=e.target.closest('td[data-t]');if(!td)return;const h={type:td.dataset.t,key:td.dataset.t==='pair'?td.dataset.k:+td.dataset.k,up:td.dataset.u,cards:[1,2]};const{code}=lookup(h);for(const x of document.querySelectorAll('.ch td.hl'))x.classList.remove('hl');td.classList.add('hl');const w=$('cellWhy');w.hidden=false;w.textContent=`${label(h)} 對 莊家 ${h.up} →「${CELL[code]}」：${reason(h,code)}`});
 $('chartBox').addEventListener('click',e=>{if(e.target.id==='chartBox')closeSheet()});
 $('reset').addEventListener('click',()=>{st={n:0,ok:0,cur:0,best:0,miss:{}};store.set('bj-stats',st);stats()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('chartBox').hidden){closeSheet();return}if(!$('chartBox').hidden)return;if(e.target.tagName==='INPUT')return;const k=e.key.toUpperCase();if('HSDP'.includes(k)&&k.length===1)answer(k);else if(e.key===' '||e.key==='Enter'){e.preventDefault();deal()}});
