@@ -70,6 +70,9 @@ h2{font:900 20px/1.2 "Noto Sans TC",sans-serif;margin:22px 0 8px}
 .sheetHead{position:sticky;top:-12px;background:var(--bg);display:flex;align-items:center;gap:8px;font:900 20px "Noto Sans TC",sans-serif;padding:8px 0;z-index:1}
 .sheetHead button{margin-left:auto;min-height:44px;padding:0 16px;font:700 16px "Noto Sans TC",sans-serif;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 .sheetIn h2{margin-top:10px}
+.tips h3{font:900 17px "Noto Sans TC",sans-serif;margin:14px 0 4px}
+.tips ol{margin:0;padding-left:1.4em;display:grid;gap:4px}
+.tips .key{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
 summary{font:900 18px "Noto Sans TC",sans-serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .scroll{overflow-x:auto}
 table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif;margin:6px 0 14px;width:100%;table-layout:fixed}
@@ -95,7 +98,7 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <button data-m="pair" aria-pressed="false">對子</button>
 <button data-m="miss" aria-pressed="false">專練錯題</button>
 </div>
-<button class="open" id="openChart">打開策略表</button>
+<button class="open" id="openChart">打開策略表與口訣</button>
 <section class="table" aria-live="polite">
 <div class="lab">莊家明牌</div>
 <div class="hand" id="dealer"></div>
@@ -125,6 +128,18 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <div class="sheet" id="chartBox" hidden role="dialog" aria-modal="true" aria-labelledby="chartTitle">
 <div class="sheetIn">
 <div class="sheetHead"><b id="chartTitle">越南版</b> 策略表<button id="closeChart" aria-label="關閉">關閉</button></div>
+<section class="tips">
+<h2>口訣</h2>
+<p class="key">莊家明牌 2～6 是弱牌（容易爆），7～A 是強牌。<br>先看是不是對子 → 再看有沒有 A → 最後看總點數。</p>
+<h3>硬牌（沒有 A）</h3>
+<ol><li>8 以下：一定要牌</li><li>9：對 3～6 加倍，其他要牌</li><li>10、11：對 2～9 加倍，對 10、A 要牌</li><li>12：對 4～6 停，其他要牌</li><li><b>13～16：對 2～6 停，對 7～A 要牌</b></li><li>17 以上：一定停</li></ol>
+<h3>軟牌（有 A）</h3>
+<ol><li>A8、A9：一定停</li><li>A7：對 2、7、8 停；對 3～6 加倍；對 9、10、A 要牌</li><li>加倍階梯，牌越大往左多一格：A2、A3 對 5～6；A4、A5 對 4～6；A6 對 3～6。其他要牌</li></ol>
+<h3>對子</h3>
+<ol><li>A 一定分，只有對 A 要牌</li><li>8 一定分，只有對 10、A 要牌</li><li>10 不分（停）；5 不分，當 10 點打</li><li>2、3、7：對 2～7 分</li><li>6：對 2～6 分</li><li>4：只對 5、6 分</li><li>9：對 2～9 分，但對 7 停；對 10、A 停</li></ol>
+<p class="note">練法：先只練「硬點」到正確率 95% 以上，再加軟點、對子；常錯的用「專練錯題」。</p>
+</section>
+<h2>完整策略表</h2>
 <div class="legend"><span><i style="background:var(--hit)"></i>要牌</span><span><i style="background:var(--stand)"></i>停牌</span><span><i style="background:var(--split)"></i>分牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--hit) 50%)"></i>倍：能加倍就加倍，不能就要牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--stand) 50%)"></i>倍：能加倍就加倍，不能就停牌</span></div>
 <p class="note">點任一格看原因。</p>
 <div id="charts"></div>
