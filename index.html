@@ -124,7 +124,7 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <h2>最常錯的組合</h2>
 <ul class="miss" id="miss"></ul>
 <div class="tools">
-<label><input type="checkbox" id="auto" checked>答對自動下一手</label>
+<label><input type="checkbox" id="auto">答對自動下一手</label>
 <button id="reset">清除紀錄</button>
 </div>
 <div class="sheet" id="chartBox" hidden role="dialog" aria-modal="true" aria-labelledby="chartTitle">
@@ -222,7 +222,7 @@ function deal(){hand=randomHand();render();save()}
 function answer(a){if(answered||!hand)return;answered=true;const{code,a:right}=lookup(hand);const id=idOf(hand);st.n++;
  const why=`${label(hand)} 對 莊家 ${hand.up}：表上是「${CELL[code]}」`+(code==='Dh'||code==='Ds'?(hand.cards.length===2?'，前兩張可加倍':'，三張牌不能加倍'):code==='Rh'?'，前兩張可投降':'');
  if(a===right){st.ok++;st.cur++;st.best=Math.max(st.best,st.cur);if(st.miss[id]){st.miss[id]--;if(st.miss[id]<=0)delete st.miss[id]}
-  $('verdict').innerHTML=`<div><div class="ok">✓ 正確，${NAME[right]}</div><small>${why}</small><small class="rs">為什麼：${reason(hand,code)}</small></div>`;if($('auto').checked)setTimeout(()=>{if(answered)deal()},2600)}
+  $('verdict').innerHTML=`<div><div class="ok">✓ 正確，${NAME[right]}</div><small>${why}</small><small class="rs">為什麼：${reason(hand,code)}</small></div>`;if($('auto').checked){const r=reason(hand,code);setTimeout(()=>{if(answered)deal()},Math.max(4000,r.length*180))}}
  else{st.cur=0;st.miss[id]=(st.miss[id]||0)+1;$('verdict').innerHTML=`<div><div class="no">✗ 應該${NAME[right]}</div><small>${why}；你選了${NAME[a]}</small><small class="rs">為什麼：${reason(hand,code)}</small></div>`}
  for(const b of document.querySelectorAll('.acts button'))b.disabled=true;store.set('bj-stats',st);stats();drawCharts(true);save()}
 function stats(){$('sN').textContent=st.n;$('sA').textContent=st.n?Math.round(st.ok/st.n*100)+'%':'–';$('sC').textContent=st.cur;$('sB').textContent=st.best;
@@ -237,6 +237,7 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({mode,hand,answered,ver}));
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;for(const x of $('modes').children)x.setAttribute('aria-pressed',x===b);deal()});
 document.querySelector('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b.dataset.a)});
 $('next').addEventListener('click',deal);
+$('auto').checked=store.get('bj-auto',false);$('auto').addEventListener('change',()=>store.set('bj-auto',$('auto').checked));
 const openSheet=w=>{drawCharts(answered);$('tipsSec').hidden=w!=='tips';$('tableSec').hidden=w!=='table';$('sheetName').textContent=w==='tips'?'口訣（越南版）':'策略表（越南版）';$('chartBox').hidden=false;$('chartBox').scrollTop=0;document.body.style.overflow='hidden';$('closeChart').focus()};
 $('openChart').addEventListener('click',()=>openSheet('table'));
 $('openTips').addEventListener('click',()=>openSheet('tips'));
