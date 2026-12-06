@@ -129,7 +129,7 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <p class="note">點任一格看原因。</p>
 <div id="charts"></div>
 <div class="cellWhy" id="cellWhy" hidden></div>
-<p class="note">越南版規則：不能投降，原本表上「投降」的格子一律改成要牌（硬 14、15、16 對 10，硬 16 對 9，一對 7、一對 8 對 10）。倍／要：前兩張能加倍就加倍，不能就要牌；倍／停：能加倍就加倍，不能就停牌。練習時都是前兩張牌，所以答「倍」。只有 20 點硬牌會用三張牌發。</p>
+<p class="note">越南版規則：莊家必須補牌到 17 點以上才停；莊家不先看底牌；不能投降，原本表上「投降」的格子一律改成要牌（硬 14、15、16 對 10，硬 16 對 9，一對 7、一對 8 對 10）。倍／要：前兩張能加倍就加倍，不能就要牌；倍／停：能加倍就加倍，不能就停牌。練習時都是前兩張牌，所以答「倍」。只有 20 點硬牌會用三張牌發。</p>
 </div>
 </div>
 </div>
@@ -185,7 +185,7 @@ function reason(h,code){const u=h.up,weak=['2','3','4','5','6'].includes(u),big=
  if(k===10||k===11)return act==='D'?`${k} 點拿到 10 點牌就是 ${k+10}，這時候最該加倍。`:`${NHC}。所以不加倍，只要牌。`;
  if(act==='S')return `${b}，比 7 以上的明牌高很多；你 ${k} 點再要牌容易爆，停著讓莊家自己爆。`;
  if(k===12&&weak)return `${b}，沒有那麼高；12 點只有拿到 10 點牌才會爆，要牌划算。`;
- return `莊家明牌 ${u} 很可能做到 17 以上（爆牌機率只有約 ${BUST[u]}%），停在 ${k} 點幾乎輸，只能要牌拚一下。`}
+ return `莊家明牌 ${u} 很可能做到 17 以上（爆牌機率只有約 ${BUST[u]}%），莊家一定會補到 17 以上，停在 ${k} 點幾乎輸，只能要牌拚一下。`}
 function lookup(h){const V=VER[ver],i=UP.indexOf(h.up);let code;if(h.type==='hard')code=V.H[h.key][i];else if(h.type==='soft')code=V.S[h.key][i];else code=V.P[h.key][i];
  let a=code;if(code==='Rh')a=h.cards.length===2?'R':'H';if(code==='Dh')a=h.cards.length===2?'D':'H';if(code==='Ds')a=h.cards.length===2?'D':'S';return{code,a}}
 function label(h){if(h.type==='hard')return `硬 ${h.key}`;if(h.type==='soft')return `軟 A${h.key}`;return `對子 ${h.key==='T'?'10':h.key}${h.key==='T'?'-10':'-'+h.key}`}
