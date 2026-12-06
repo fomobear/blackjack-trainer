@@ -165,7 +165,7 @@ const NHC='莊家明牌是 10 或 A 時，可能藏著 Black Jack；這張表是
 function reason(h,code){const u=h.up,weak=['2','3','4','5','6'].includes(u),big=['10','A'].includes(u),k=+h.key;
  const b=`莊家明牌 ${u} 爆牌機率約 ${BUST[u]}%`;const act=code==='Dh'||code==='Ds'?'D':code==='Rh'?'H':code;
  if(h.type==='pair'){const p=h.key;
-  if(p==='A')return act==='P'?'一對 A 合起來只有 2 或 12 點，分開後每隻 A 都有機會拿到 10 點牌直接變 21，是最划算的分牌。':`${NHC}。所以不分，當成軟 12 要牌，不會爆。`;
+  if(p==='A')return act==='P'?'一對 A 合起來只有 2 或 12 點，分開後每隻 A 都有機會拿到 10 點牌直接變 21，是最划算的分牌。'+(u==='10'?'莊家明牌 10 底下是 A 的機會只有約 1/13，不像明牌 A 底下是 10 點牌約 4/13，所以對 10 還是分。':''):`${NHC}。所以不分，當成軟 12 要牌，不會爆。`;
   if(p==='T')return '一對 10 已經是 20 點，只輸 21，拆開來反而把好牌浪費掉，一律停牌。';
   if(p==='5')return act==='D'?'一對 5 不要分（兩手 5 都很弱），當成 10 點看：拿到 10 點牌就是 20，莊家不夠強時加倍多賺。':'一對 5 當 10 點看；莊家明牌 10 或 A 太強，只要牌不加倍。';
   if(p==='8')return act==='P'?'一對 8 合起來是 16，最爛的點數；分開變兩手 8 點起手，比守著 16 好很多。':`${big?NHC:'莊家牌強，分牌加碼兩手都容易輸'}。所以不分，當 16 點要牌。`;
@@ -178,14 +178,14 @@ function reason(h,code){const u=h.up,weak=['2','3','4','5','6'].includes(u),big=
   if(act==='D')return `有 A 可以當 1 點，再拿一張絕對不會爆；${b}，趁莊家弱加倍多賺。`;
   if(k===7&&act==='S')return u==='2'?'軟 18 對莊家 2：18 點已經夠好，加倍不划算，停牌。':`莊家明牌 ${u} 常做到 17、18，你的 18 不輸，停牌。`;
   if(k===7)return `莊家明牌 ${u} 很可能做到 19、20，18 不夠；有 A 可以當 1 點，要牌不會爆。`;
-  return `軟 ${t} 點數太小，有 A 可以當 1 點，再拿一張不會爆，放心要牌。`}
+  return `${weak?`軟 ${t} 加倍後只能再拿一張，拿到好牌的機會不夠，對莊家 ${u} 還不值得加倍；`:''}軟 ${t} ${t>=17?'還不夠贏':'點數太小'}，有 A 可以當 1 點，再拿一張不會爆，放心要牌。`}
  if(k<=8)return `${k} 點再拿一張最多 ${k+11} 點，不可能爆牌，一定要牌。`;
  if(k>=17)return `${k} 點再要牌很容易爆，停牌。`;
  if(k===9)return act==='D'?`9 點拿到 10 點牌（每 13 張有 4 張）就是 19；${b}，加倍多賺。`:u==='2'?'莊家 2 沒有那麼弱，9 點加倍不划算，只要牌。':'莊家牌強，9 點加倍不划算，只要牌。';
  if(k===10||k===11)return act==='D'?`${k} 點拿到 10 點牌就是 ${k+10}，這時候最該加倍。`:`${NHC}。所以不加倍，只要牌。`;
  if(act==='S')return `${b}，比 7 以上的明牌高很多；你 ${k} 點再要牌容易爆，停著讓莊家自己爆。`;
  if(k===12&&weak)return `${b}，沒有那麼高；12 點只有拿到 10 點牌才會爆，要牌划算。`;
- return `莊家明牌 ${u} 很可能做到 17 以上（爆牌機率只有約 ${BUST[u]}%），莊家一定會補到 17 以上，停在 ${k} 點幾乎輸，只能要牌拚一下。`}
+ return `莊家明牌 ${u} 爆牌機率只有約 ${BUST[u]}%，多數會補到 17 以上；停在 ${k} 點幾乎輸，只能要牌拚一下。`}
 function lookup(h){const V=VER[ver],i=UP.indexOf(h.up);let code;if(h.type==='hard')code=V.H[h.key][i];else if(h.type==='soft')code=V.S[h.key][i];else code=V.P[h.key][i];
  let a=code;if(code==='Rh')a=h.cards.length===2?'R':'H';if(code==='Dh')a=h.cards.length===2?'D':'H';if(code==='Ds')a=h.cards.length===2?'D':'S';return{code,a}}
 function label(h){if(h.type==='hard')return `硬 ${h.key}`;if(h.type==='soft')return `軟 A${h.key}`;return `對子 ${h.key==='T'?'10':h.key}${h.key==='T'?'-10':'-'+h.key}`}
