@@ -63,7 +63,9 @@ h2{font:900 20px/1.2 "Noto Sans TC",sans-serif;margin:22px 0 8px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tools button,.tools label{font:700 14px "Noto Sans TC",sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .tools input{width:20px;height:20px}
-.open{width:100%;min-height:48px;margin:0 0 12px;font:900 17px "Noto Sans TC",sans-serif;border-radius:14px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+.opens{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 12px}
+#tipsSec[hidden],#tableSec[hidden]{display:none}
+.open{width:100%;min-height:48px;margin:0;font:900 17px "Noto Sans TC",sans-serif;border-radius:14px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:12px}
 .sheet[hidden]{display:none}
 .sheetIn{background:var(--bg);color:var(--ink);border-radius:18px;max-width:760px;width:100%;padding:12px 14px 18px}
@@ -98,7 +100,7 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <button data-m="pair" aria-pressed="false">對子</button>
 <button data-m="miss" aria-pressed="false">專練錯題</button>
 </div>
-<button class="open" id="openChart">打開策略表與口訣</button>
+<div class="opens"><button class="open" id="openTips">口訣</button><button class="open" id="openChart">策略表</button></div>
 <section class="table" aria-live="polite">
 <div class="lab">莊家明牌</div>
 <div class="hand" id="dealer"></div>
@@ -127,9 +129,8 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 </div>
 <div class="sheet" id="chartBox" hidden role="dialog" aria-modal="true" aria-labelledby="chartTitle">
 <div class="sheetIn">
-<div class="sheetHead"><b id="chartTitle">越南版</b> 策略表<button id="closeChart" aria-label="關閉">關閉</button></div>
-<section class="tips">
-<h2>口訣</h2>
+<div class="sheetHead"><b id="sheetName">策略表</b><span hidden id="chartTitle"></span><button id="closeChart" aria-label="關閉">關閉</button></div>
+<section class="tips" id="tipsSec">
 <p class="key">莊家明牌 2～6 是弱牌（容易爆），7～A 是強牌。<br>先看是不是對子 → 再看有沒有 A → 最後看總點數。</p>
 <h3>硬牌（沒有 A）</h3>
 <ol><li>8 以下：一定要牌</li><li>9：對 3～6 加倍，其他要牌</li><li>10、11：對 2～9 加倍，對 10、A 要牌</li><li>12：對 4～6 停，其他要牌</li><li><b>13～16：對 2～6 停，對 7～A 要牌</b></li><li>17 以上：一定停</li></ol>
@@ -139,11 +140,12 @@ table.ch{border-collapse:collapse;font:700 13px Oswald,"Noto Sans TC",sans-serif
 <ol><li>A 一定分，只有對 A 要牌</li><li>8 一定分，只有對 10、A 要牌</li><li>10 不分（停）；5 不分，當 10 點打</li><li>2、3、7：對 2～7 分</li><li>6：對 2～6 分</li><li>4：只對 5、6 分</li><li>9：對 2～9 分，但對 7 停；對 10、A 停</li></ol>
 <p class="note">練法：先只練「硬點」到正確率 95% 以上，再加軟點、對子；常錯的用「專練錯題」。</p>
 </section>
-<h2>完整策略表</h2>
+<div id="tableSec">
 <div class="legend"><span><i style="background:var(--hit)"></i>要牌</span><span><i style="background:var(--stand)"></i>停牌</span><span><i style="background:var(--split)"></i>分牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--hit) 50%)"></i>倍：能加倍就加倍，不能就要牌</span><span><i style="background:linear-gradient(135deg,var(--dbl) 50%,var(--stand) 50%)"></i>倍：能加倍就加倍，不能就停牌</span></div>
 <p class="note">點任一格看原因。</p>
 <div id="charts"></div>
 <div class="cellWhy" id="cellWhy" hidden></div>
+</div>
 <p class="note">越南版規則：莊家必須補牌到 17 點以上才停；莊家開局只有一張明牌、沒有蓋著的底牌，等玩家都做完決定才補牌；不能投降，原本表上「投降」的格子一律改成要牌（硬 14、15、16 對 10，硬 16 對 9，一對 7、一對 8 對 10）。倍／要：前兩張能加倍就加倍，不能就要牌；倍／停：能加倍就加倍，不能就停牌。練習時都是前兩張牌，所以答「倍」。只有 20 點硬牌會用三張牌發。</p>
 </div>
 </div>
@@ -235,7 +237,9 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({mode,hand,answered,ver}));
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;for(const x of $('modes').children)x.setAttribute('aria-pressed',x===b);deal()});
 document.querySelector('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b.dataset.a)});
 $('next').addEventListener('click',deal);
-$('openChart').addEventListener('click',()=>{drawCharts(answered);$('chartBox').hidden=false;document.body.style.overflow='hidden';$('closeChart').focus()});
+const openSheet=w=>{drawCharts(answered);$('tipsSec').hidden=w!=='tips';$('tableSec').hidden=w!=='table';$('sheetName').textContent=w==='tips'?'口訣（越南版）':'策略表（越南版）';$('chartBox').hidden=false;$('chartBox').scrollTop=0;document.body.style.overflow='hidden';$('closeChart').focus()};
+$('openChart').addEventListener('click',()=>openSheet('table'));
+$('openTips').addEventListener('click',()=>openSheet('tips'));
 const closeSheet=()=>{$('chartBox').hidden=true;document.body.style.overflow=''};
 $('closeChart').addEventListener('click',closeSheet);
 $('charts').addEventListener('click',e=>{const td=e.target.closest('td[data-t]');if(!td)return;const h={type:td.dataset.t,key:td.dataset.t==='pair'?td.dataset.k:+td.dataset.k,up:td.dataset.u,cards:[1,2]};const{code}=lookup(h);for(const x of document.querySelectorAll('.ch td.hl'))x.classList.remove('hl');td.classList.add('hl');const w=$('cellWhy');w.hidden=false;w.textContent=`${label(h)} 對 莊家 ${h.up} →「${CELL[code]}」：${reason(h,code)}`});
